@@ -1,8 +1,10 @@
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+const vercelPlugins = process.env.VERCEL ? [nitro()] : [];
 export default defineConfig({
-  plugins: [tanstackStart(), react()],
+  plugins: [tanstackStart(), ...vercelPlugins, react()],
   environments: {
     client: {
       build: {

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.output/
+.vercel/
 .tanstack/
 .env*
 .DS_Store

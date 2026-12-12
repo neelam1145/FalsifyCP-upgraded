@@ -1,5 +1,5 @@
 import { readdirSync, writeFileSync } from "node:fs";
-const dir = "dist/client";
+const dir = process.env.VERCEL ? ".vercel/output/static" : "dist/client";
 const files = [
   "/",
   "/worker.js",

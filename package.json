@@ -27,6 +27,7 @@
     "diff": "^9.0.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.91.0",
+    "nitro": "^3.0.261211-rc",
     "playwright": "^1.66.0",
     "pyodide": "^314.0.8",
     "react": "^19.3.1",
