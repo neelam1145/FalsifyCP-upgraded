@@ -58,4 +58,6 @@ docker run --rm -p 127.0.0.1:4199:4199 falsifycp:local
 
 The service exposes GET /healthz for liveness. The browser checks separately verify Python execution and offline reload. Keep this workspace private. Serve over HTTPS outside localhost for service worker support. No hosted deployment is part of these commands.
 
+Vercel builds use Nitro's Vercel preset and write the offline service worker to Vercel's static output. Nitro is enabled only in Vercel builds, so local and Docker builds continue using the existing Node server output.
+
 The workflow follows the [GitHub Node.js guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs), [Playwright CI guide](https://playwright.dev/docs/ci) and [GitHub container publishing guide](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images).
