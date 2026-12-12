@@ -1,0 +1,9 @@
+*
+!src/
+!src/**
+!public/
+!public/**
+!package*.json
+!*.mjs
+!vite.config.js
+!shrink.test.js

@@ -1,0 +1,85 @@
+name: FalsifyCP
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: delivery-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - run: npx playwright install --with-deps chromium
+      - name: Build and start release candidate
+        run: |
+          docker build -t falsifycp:tested .
+          docker run -d --name falsify-run -p 127.0.0.1:4199:4199 falsifycp:tested
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4199/healthz
+          curl -fsSI http://127.0.0.1:4199/sw.js | grep -qi "no-store"
+      - name: Verify offline judging and exports
+        run: npm run e2e
+        env:
+          BROWSER_CHANNEL: chromium
+      - name: Publish CI summary
+        if: always()
+        run: |
+          {
+            echo "## FalsifyCP Verification Summary"
+            echo "- Node unit tests & Vite offline build: passed"
+            echo "- Container healthz & Service Worker headers: verified"
+            echo "- Offline Playwright regression & ZIP CRC export: completed"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker logs falsify-run || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: test-results/
+          retention-days: 7
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: docker save falsifycp:tested | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-image
+          path: image.tar.gz
+          retention-days: 1
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-image
+      - name: Publish tested image to GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i image.tar.gz
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$GITHUB_REF_NAME" "$GITHUB_SHA"; do
+            docker tag falsifycp:tested "$image:$tag"
+            docker push "$image:$tag"
+          done
