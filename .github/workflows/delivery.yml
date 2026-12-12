@@ -29,7 +29,7 @@ jobs:
         run: |
           docker build -t falsifycp:tested .
           docker run -d --name falsify-run -p 127.0.0.1:4199:4199 falsifycp:tested
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4199/healthz
+          curl --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:4199/healthz
           curl -fsSI http://127.0.0.1:4199/sw.js | grep -qi "no-store"
       - name: Verify offline judging and exports
         run: npm run e2e
